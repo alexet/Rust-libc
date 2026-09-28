@@ -634,6 +634,22 @@ cfg_if! {
         #[link(name = "c")]
         #[link(name = "m")]
         extern "C" {}
+    } else if #[cfg(target_os = "etos")] {
+        // mlibc keeps libm and pthreads inside libc itself.
+        #[cfg_attr(
+            feature = "rustc-dep-of-std",
+            link(
+                name = "c",
+                kind = "static",
+                modifiers = "-bundle",
+                cfg(target_feature = "crt-static")
+            )
+        )]
+        #[cfg_attr(
+            feature = "rustc-dep-of-std",
+            link(name = "c", cfg(not(target_feature = "crt-static")))
+        )]
+        extern "C" {}
     } else if #[cfg(target_os = "redox")] {
         #[cfg_attr(
             feature = "rustc-dep-of-std",
@@ -2260,7 +2276,8 @@ cfg_if! {
 }
 
 cfg_if! {
-    if #[cfg(not(target_os = "aix"))] {
+    // mlibc has no `dladdr`, hence no `Dl_info` either.
+    if #[cfg(not(any(target_os = "aix", target_os = "etos")))] {
         extern "C" {
             pub fn dladdr(addr: *const c_void, info: *mut Dl_info) -> c_int;
         }
@@ -2544,6 +2561,9 @@ cfg_if! {
     } else if #[cfg(target_os = "redox")] {
         mod redox;
         pub use self::redox::*;
+    } else if #[cfg(target_os = "etos")] {
+        mod etos;
+        pub use self::etos::*;
     } else if #[cfg(target_os = "cygwin")] {
         mod cygwin;
         pub use self::cygwin::*;

@@ -63,6 +63,9 @@ cfg_if! {
     } else if #[cfg(target_os = "espidf")] {
         mod espidf;
         // pub(crate) use espidf::*;
+    } else if #[cfg(target_os = "etos")] {
+        mod etos;
+        pub(crate) use etos::*;
     } else if #[cfg(target_os = "freebsd")] {
         mod freebsd;
         pub(crate) use freebsd::*;
