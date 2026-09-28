@@ -504,6 +504,9 @@ mod consts;
 pub use self::consts::*;
 
 extern "C" {
+    // unistd.h
+    pub fn getentropy(buf: *mut c_void, buflen: size_t) -> c_int;
+
     // grp.h
     pub fn setgroups(ngroups: size_t, ptr: *const crate::gid_t) -> c_int;
 
