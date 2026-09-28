@@ -467,6 +467,10 @@ f! {
         (status & 0xff00) >> 8
     }
 
+    pub safe fn WCOREDUMP(status: c_int) -> bool {
+        (status & 0x80) != 0
+    }
+
     pub safe fn WIFCONTINUED(status: c_int) -> bool {
         status == 0xffff
     }
@@ -500,6 +504,9 @@ mod consts;
 pub use self::consts::*;
 
 extern "C" {
+    // grp.h
+    pub fn setgroups(ngroups: size_t, ptr: *const crate::gid_t) -> c_int;
+
     // errno.h
     pub fn __errno_location() -> *mut c_int;
     pub fn strerror_r(errnum: c_int, buf: *mut c_char, buflen: size_t) -> c_int;
