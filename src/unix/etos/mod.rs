@@ -367,6 +367,26 @@ s! {
     pub struct sem_t {
         __count: c_uint,
     }
+
+    // spawn.h. Layouts are mlibc's own (`options/posix/include/spawn.h`, which
+    // copies musl's): 80 and 336 bytes, checked against the headers with
+    // clang, like the rest of this module. Opaque to callers.
+    pub struct posix_spawn_file_actions_t {
+        __pad0: Padding<[c_int; 2]>,
+        __actions: *mut c_void,
+        __pad: Padding<[c_int; 16]>,
+    }
+
+    pub struct posix_spawnattr_t {
+        __flags: c_int,
+        __pgrp: crate::pid_t,
+        __def: sigset_t,
+        __mask: sigset_t,
+        __prio: c_int,
+        __pol: c_int,
+        __fn: *mut c_void,
+        __pad: Padding<[c_char; 56]>,
+    }
 }
 
 pub const PTHREAD_MUTEX_INITIALIZER: pthread_mutex_t = pthread_mutex_t {
@@ -506,6 +526,57 @@ pub use self::consts::*;
 extern "C" {
     // unistd.h
     pub fn getentropy(buf: *mut c_void, buflen: size_t) -> c_int;
+
+    // spawn.h. On etos these are real: mlibc's `PosixSpawn` sysdep starts a new
+    // process directly (there is no fork/exec), via `etos-spawn-glue`. Only
+    // what mlibc defines is declared here; it has no `*_addchdir_np` (etos has
+    // no working directory) and its sched setters are unimplemented stubs.
+    pub fn posix_spawn(
+        pid: *mut crate::pid_t,
+        path: *const c_char,
+        file_actions: *const posix_spawn_file_actions_t,
+        attrp: *const posix_spawnattr_t,
+        argv: *const *mut c_char,
+        envp: *const *mut c_char,
+    ) -> c_int;
+    pub fn posix_spawnp(
+        pid: *mut crate::pid_t,
+        file: *const c_char,
+        file_actions: *const posix_spawn_file_actions_t,
+        attrp: *const posix_spawnattr_t,
+        argv: *const *mut c_char,
+        envp: *const *mut c_char,
+    ) -> c_int;
+    pub fn posix_spawnattr_init(attr: *mut posix_spawnattr_t) -> c_int;
+    pub fn posix_spawnattr_destroy(attr: *mut posix_spawnattr_t) -> c_int;
+    pub fn posix_spawnattr_setflags(attr: *mut posix_spawnattr_t, flags: c_short) -> c_int;
+    pub fn posix_spawnattr_setsigdefault(
+        attr: *mut posix_spawnattr_t,
+        default: *const sigset_t,
+    ) -> c_int;
+    pub fn posix_spawnattr_setsigmask(
+        attr: *mut posix_spawnattr_t,
+        sigmask: *const sigset_t,
+    ) -> c_int;
+    pub fn posix_spawnattr_setpgroup(attr: *mut posix_spawnattr_t, pgroup: crate::pid_t) -> c_int;
+    pub fn posix_spawn_file_actions_init(actions: *mut posix_spawn_file_actions_t) -> c_int;
+    pub fn posix_spawn_file_actions_destroy(actions: *mut posix_spawn_file_actions_t) -> c_int;
+    pub fn posix_spawn_file_actions_adddup2(
+        actions: *mut posix_spawn_file_actions_t,
+        fd: c_int,
+        newfd: c_int,
+    ) -> c_int;
+    pub fn posix_spawn_file_actions_addclose(
+        actions: *mut posix_spawn_file_actions_t,
+        fd: c_int,
+    ) -> c_int;
+    pub fn posix_spawn_file_actions_addopen(
+        actions: *mut posix_spawn_file_actions_t,
+        fd: c_int,
+        path: *const c_char,
+        oflag: c_int,
+        mode: mode_t,
+    ) -> c_int;
 
     // grp.h
     pub fn setgroups(ngroups: size_t, ptr: *const crate::gid_t) -> c_int;
